@@ -1,4 +1,5 @@
 import random
+from blackjack_model import predict_action
 
 def always_stand(score, soft, upcard_score):
     return "Stand"
@@ -59,3 +60,6 @@ def human_decision(score, soft, upcard_score):
             return action
         else:
             print("Invalid input. Please enter 'Hit' or 'Stand'.")
+
+def ml_gambler(score, soft, upcard_score):
+    return predict_action(score, soft, upcard_score)

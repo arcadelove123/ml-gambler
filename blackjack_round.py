@@ -1,4 +1,5 @@
 from blackjack_score import calculate_score, dealer_turn, judge_winner, calculate_hard_score
+import uuid
 
 def vprint(output, verbose):
     if verbose:
@@ -12,6 +13,8 @@ def add_result_to_decision_list(decision_list, result):
 def blackjack_one_round(deck, playing_model, verbose=False):
 
     deck.refill_deck()
+
+    round_id = str(uuid.uuid4())
 
     decision_list = []
 
@@ -60,7 +63,7 @@ def blackjack_one_round(deck, playing_model, verbose=False):
             new_card = deck.draw_card()
             vprint(f"You drew {new_card}", verbose)
             player_hand.append(new_card)
-            decision_list.append({"score": player_score, "soft": soft, "up_card": up_card.value, "action": action, "result": None})
+            decision_list.append({"round_id": round_id, "score": player_score, "soft": soft, "up_card": up_card.value, "action": action, "result": None})
             player_score, soft = calculate_score(player_hand)
 
 
@@ -76,7 +79,7 @@ def blackjack_one_round(deck, playing_model, verbose=False):
                 vprint(f"Your current score is {player_score}.", verbose)
 
         elif action == "Stand":
-            decision_list.append({"score": player_score, "soft": soft, "up_card": up_card.value, "action": action, "result": None})
+            decision_list.append({"round_id": round_id, "score": player_score, "soft": soft, "up_card": up_card.value, "action": action, "result": None})
             vprint(f"Your final score is {player_score}.", verbose)
             break
 
