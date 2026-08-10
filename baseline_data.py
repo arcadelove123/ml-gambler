@@ -1,19 +1,27 @@
 import csv
-import pandas as pd
 from blackjack_baseline_measure import measure_model
-from blackjack_baselines import always_stand, random_decision, seventeen_stop, see_upcard
+from blackjack_baselines import always_stand, seventeen_stop, see_upcard
+from pathlib import Path
 
-def round_data_save(model, round, repeat):
+def round_data_save(model, round, index, folder_path="csv_files"):
     headers = ["round_id", "score", "soft", "up_card", "action", "result"]
 
-    _, _, data = measure_model(model, round, repeat)
+    _, _, data = measure_model(model, round, 3)
 
-    with open("blackjack_data.csv", "w", encoding="utf-8", newline="") as file:
+    target_path = Path(folder_path)
+
+    if not target_path.is_absolute():
+        output_dir = Path(__file__).resolve().parent / target_path
+    else:
+        output_dir = target_path
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    file_path = output_dir / f"blackjack_data_{index}.csv"
+
+    with open(file_path, "w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=headers)
         writer.writeheader()
         writer.writerows(data)
 
-round_data_save(see_upcard, 2, 3)
-
-df = pd.read_csv("blackjack_data.csv")
-print(df["round_id"].nunique())
+    return file_path

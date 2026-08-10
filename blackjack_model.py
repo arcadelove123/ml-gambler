@@ -1,9 +1,18 @@
+import random
+
 import pandas as pd
 from xgboost import XGBRegressor
-from sklearn.metrics import root_mean_squared_error
 from sklearn.model_selection import GroupShuffleSplit
 
+blackjack_model = XGBRegressor(n_estimators=2000, learning_rate=0.01, max_depth=5, random_state=42)
+
+table = {}
+
+e = 0.3
+decay_factor = 0.5
+
 def prepare_data(file_name):
+
     df = pd.read_csv(file_name)
 
     df["soft"] = df["soft"].astype(int)
@@ -18,14 +27,47 @@ def prepare_data(file_name):
     X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
     y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
 
-    return X_train, X_test, y_train, y_test
+    return X_train, y_train
 
-X_train, X_test, y_train, y_test = prepare_data("blackjack_data.csv")
-blackjack_model = XGBRegressor(n_estimators=2000, learning_rate=0.01, max_depth=5, random_state=42)
-blackjack_model.fit(X_train, y_train)
+def train_model(file_name):
+    X_train, y_train = prepare_data(file_name)
+    blackjack_model.fit(X_train, y_train)
+    build_table(blackjack_model)
+    return blackjack_model
+
+def build_table(model):
+    for score in range(4, 22):
+        for soft in [0, 1]:
+            for upcard in range(2, 12):
+                table[f"{score}, {soft}, {upcard}"] = record_action(score, soft, upcard)
 
 def predict_action(score, soft, upcard_score):
+    if soft is True:
+        soft = 1
+    else:
+        soft = 0
 
+    if random.random() < e:
+        return random.choice(["Hit", "Stand"])
+    
+    return table[f"{score}, {soft}, {upcard_score}"]
+
+def decay_e():
+    global e
+    e *= decay_factor
+
+def zero_e():
+    global e
+    previous_e = e
+    e = 0
+    return previous_e
+
+def restore_e(previous_e):
+    global e
+    e = previous_e
+
+def record_action(score, soft, upcard_score):
+    
     hit_data = pd.DataFrame([{"score": score, "soft": soft, "up_card": upcard_score, "action": 1}])
     stand_data = pd.DataFrame([{"score": score, "soft": soft, "up_card": upcard_score, "action": 0}])
 
@@ -37,9 +79,6 @@ def predict_action(score, soft, upcard_score):
     else:
         return "Stand"
 
-
-for score in range(4, 22):
-    print(score, " ".join(predict_action(score, 0, up)[0] for up in range(2, 12)))
 
 #train_y_predict = blackjack_model.predict(X_train)
 #test_y_predict = blackjack_model.predict(X_test)
